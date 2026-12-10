@@ -1,16 +1,20 @@
+
 import cors from "cors";
 import express from "express";
 import pg from "pg";
 
 const app = express();
 
-// TODO 1: these three values are hardcoded. Read them from environment variables.
-const port = 5000;
+const port = process.env.PORT || 5000;
+
 const pool = new pg.Pool({
-  connectionString: "postgresql://postgres:postgres@localhost:5432/booknook",
+  connectionString: process.env.DATABASE_URL,
 });
 
-app.use(cors({ origin: "http://localhost:3000" }));
+app.use(cors({
+  origin: process.env.CORS_ORIGIN,
+}));
+
 app.use(express.json());
 
 // Retry until PostgreSQL is ready, then create the table
@@ -36,14 +40,15 @@ async function initDB() {
 
 initDB();
 
-// Does not touch the database, so it works even before the DB is ready
 app.get("/health", (req, res) => {
   res.json({ ok: true });
 });
 
 app.get("/api/books", async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM books ORDER BY created_at DESC");
+    const result = await pool.query(
+      "SELECT * FROM books ORDER BY created_at DESC"
+    );
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: "Database error" });
@@ -52,7 +57,9 @@ app.get("/api/books", async (req, res) => {
 
 app.post("/api/books", async (req, res) => {
   const title = (req.body.title || "").trim();
+
   if (!title) return res.status(400).json({ error: "title is required" });
+
   try {
     const result = await pool.query(
       "INSERT INTO books (title) VALUES ($1) RETURNING *",
