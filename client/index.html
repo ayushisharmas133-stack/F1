@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="UTF-8" /><title>BookNook</title></head>
+  <body>
+    <h1>BookNook</h1>
+    <input id="title" placeholder="Add a book" />
+    <button onclick="add()">Add</button>
+    <ul id="list"></ul>
+    <script>
+      const API = "http://localhost:5000";
+      async function load() {
+        const res = await fetch(API + "/api/books");
+        const books = await res.json();
+        const list = document.getElementById("list");
+        list.replaceChildren(...books.map((n) => {
+          const li = document.createElement("li");
+          li.textContent = n.title;
+          return li;
+        }));
+      }
+      async function add() {
+        const input = document.getElementById("title");
+        await fetch(API + "/api/books", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: input.value }),
+        });
+        input.value = "";
+        load();
+      }
+      load();
+    </script>
+  </body>
+</html>
